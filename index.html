@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Flowers 🌸</title>
+  <link rel="icon" href="data:," />
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;1,500&display=swap');
 
@@ -61,7 +62,7 @@
       z-index: 2;
       width: 100%;
       max-width: 520px;
-      background: rgba(255, 255, 255, 0.82);
+      background: rgba(255, 255, 255, 0.86);
       backdrop-filter: blur(12px);
       border-radius: 28px;
       padding: 28px 24px;
@@ -111,8 +112,9 @@
       top: 14px;
       right: 18px;
       font-size: 32px;
-      opacity: 0.4;
+      opacity: 0.45;
       transition: all 0.5s ease;
+      cursor: pointer;
     }
     .sun-icon.bright {
       opacity: 1;
@@ -189,6 +191,7 @@
       gap: 6px;
     }
     .btn:active { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-water {
       background: linear-gradient(135deg, #60a5fa, #3b82f6);
@@ -212,7 +215,7 @@
       font-size: 13px;
       font-weight: 600;
       color: #9d174d;
-      margin-bottom: 6px;
+      margin-bottom: 10px;
     }
 
     .note-box {
@@ -318,10 +321,10 @@
   <!-- GARDEN SCREEN -->
   <div class="card" id="garden-screen">
     <h1>For Ridhi (Shanta Bai) 🌸</h1>
-    <p class="subtitle">You asked for flowers, and since delivery from this far is a scam, you have to grow them yourself. Tap Water & Sunshine for all 5! 😄</p>
+    <p class="subtitle">Class 4th se bestie, aur delivery abhi bhi possible nahi hai — toh khud hi bloom kar le. Tap Water &amp; Sunshine for all 5! 😄</p>
 
     <div class="garden-area" id="garden">
-      <div class="sun-icon" id="sun">☀️</div>
+      <div class="sun-icon" id="sun" title="Sunshine">☀️</div>
       <div class="flower-slot" data-index="0">
         <div class="flower-head" id="fh-0">🌻</div>
         <div class="stem" id="st-0"></div>
@@ -350,4 +353,214 @@
       <div class="soil"></div>
     </div>
 
-    <div class="progress-text
+    <div class="progress-text" id="progressText">Water: 0/5 • Sunshine: 0/5 • Bloomed: 0/5</div>
+
+    <div class="controls">
+      <button class="btn btn-water" id="waterBtn">💧 Water</button>
+      <button class="btn btn-sun" id="sunBtn">☀️ Sunshine</button>
+      <button class="btn btn-wrap" id="wrapBtn" disabled>💐 Wrap Bouquet</button>
+    </div>
+
+    <div class="note-box" id="noteBox">
+      <div class="note-title" id="noteTitle"></div>
+      <div id="noteBody"></div>
+    </div>
+  </div>
+
+  <!-- BOUQUET SCREEN -->
+  <div class="card" id="bouquet-screen">
+    <h1>Your Bouquet 🌸</h1>
+    <p class="subtitle">Pick a paper shade, then read your note.</p>
+
+    <div class="wrap-stage">
+      <div class="bouquet-bundle">
+        <div class="bouquet-flowers">🌻🌸🌷🪻🌼</div>
+        <div class="paper-cone" id="paperCone"></div>
+        <div class="ribbon">🎀</div>
+      </div>
+    </div>
+
+    <div class="color-picker" id="colorPicker">
+      <button class="swatch" style="background:#fbcfe8" data-color="#fbcfe8" aria-label="Pink"></button>
+      <button class="swatch" style="background:#ddd6fe" data-color="#ddd6fe" aria-label="Lavender"></button>
+      <button class="swatch" style="background:#fde68a" data-color="#fde68a" aria-label="Butter"></button>
+      <button class="swatch" style="background:#bbf7d0" data-color="#bbf7d0" aria-label="Mint"></button>
+      <button class="swatch" style="background:#fed7aa" data-color="#fed7aa" aria-label="Peach"></button>
+    </div>
+
+    <div class="letter">
+      <strong>Dear Batch Holder 😅,</strong><br />
+      Thanks for supporting me every time. Yeah, I know you are a little busy, par phir bhi tu hi ek aisi hai jisse main baat share kar sakta hoon — and you are the only one jisne mujhe meri qualities bhi batayi. Thanks for listening to my stupidest and boring things. At last, thanks for everything — and haan, real one is still pending. Bye! 🌸
+    </div>
+
+    <button class="btn btn-water" id="backBtn">🌱 Grow Again</button>
+  </div>
+
+  <script>
+    const flowers = [
+      {
+        emoji: '🌻',
+        title: 'Sunflower #1 — Day-One Anchor',
+        note: 'Class 4th se meri saari baatein aur rants jhel rahi hai — sach mein isse bada comfort zone koi nahi.'
+      },
+      {
+        emoji: '🌸',
+        title: 'Blossom #2 — Madam Batch Holder',
+        note: 'Jab mood off hota hai tab tu hi reset button dabati hai, aur sahi time pe waise hi guide karti hai.'
+      },
+      {
+        emoji: '🌷',
+        title: 'Tulip #3 — Real Teacher Energy',
+        note: 'The way you teach me things about life and how to deal with certain problems, uske liye genuine respect.'
+      },
+      {
+        emoji: '🪻',
+        title: 'Lavender #4 — Vault Keeper',
+        note: 'Sab kuch share karne ke baad bhi har baat safe rakhti hai — bina kisi judgement ke.'
+      },
+      {
+        emoji: '🌼',
+        title: 'Daisy #5 — Always in My Corner',
+        note: 'Saare 5 bloom ho gaye. Thank you for being my safe place, Ridhima.'
+      }
+    ];
+
+    let waterCount = 0;
+    let sunCount = 0;
+    let soundOn = true;
+    let audioCtx = null;
+
+    const soundToggle = document.getElementById('soundToggle');
+    const waterBtn = document.getElementById('waterBtn');
+    const sunBtn = document.getElementById('sunBtn');
+    const wrapBtn = document.getElementById('wrapBtn');
+    const backBtn = document.getElementById('backBtn');
+    const sunIcon = document.getElementById('sun');
+    const progressText = document.getElementById('progressText');
+    const noteBox = document.getElementById('noteBox');
+    const noteTitle = document.getElementById('noteTitle');
+    const noteBody = document.getElementById('noteBody');
+    const gardenScreen = document.getElementById('garden-screen');
+    const bouquetScreen = document.getElementById('bouquet-screen');
+    const paperCone = document.getElementById('paperCone');
+
+    function playChime(freq = 587.33) {
+      if (!soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.26);
+      } catch (_) {}
+    }
+
+    function showNote(title, body) {
+      noteTitle.textContent = title;
+      noteBody.textContent = body;
+      noteBox.classList.add('show');
+    }
+
+    function updateGarden() {
+      const bloomed = Math.min(waterCount, sunCount);
+      progressText.textContent = `Water: ${waterCount}/5 • Sunshine: ${sunCount}/5 • Bloomed: ${bloomed}/5`;
+
+      for (let i = 0; i < 5; i++) {
+        const stem = document.getElementById(`st-${i}`);
+        const head = document.getElementById(`fh-${i}`);
+        stem.classList.toggle('grown', i < waterCount);
+        const isBloomed = i < bloomed;
+        head.classList.toggle('bloomed', isBloomed);
+        head.classList.toggle('pulse', isBloomed);
+      }
+
+      sunIcon.classList.toggle('bright', sunCount > 0);
+      wrapBtn.disabled = bloomed < 5;
+    }
+
+    waterBtn.addEventListener('click', () => {
+      if (waterCount < 5) {
+        waterCount++;
+        playChime(440 + waterCount * 45);
+        showNote(`Watered (${waterCount}/5)`, 'Stems are stretching up. Now tap Sunshine to bloom them!');
+        updateGarden();
+      }
+    });
+
+    sunBtn.addEventListener('click', () => {
+      if (sunCount < 5) {
+        sunCount++;
+        playChime(587 + sunCount * 55);
+        const bloomed = Math.min(waterCount, sunCount);
+        if (bloomed > 0) {
+          const f = flowers[bloomed - 1];
+          showNote(`${f.title} ${f.emoji}`, f.note);
+        } else {
+          showNote(`Sunshine (${sunCount}/5)`, 'Sun is bright! Tap Water too so the stems grow.');
+        }
+        updateGarden();
+      }
+    });
+
+    document.querySelectorAll('.flower-slot').forEach((slot) => {
+      slot.addEventListener('click', () => {
+        const idx = Number(slot.dataset.index);
+        const bloomed = Math.min(waterCount, sunCount);
+        if (idx < bloomed) {
+          playChime(740 + idx * 40);
+          showNote(`${flowers[idx].title} ${flowers[idx].emoji}`, flowers[idx].note);
+        } else {
+          showNote('Not bloomed yet', 'Use both Water and Sunshine buttons to grow this flower.');
+        }
+      });
+    });
+
+    wrapBtn.addEventListener('click', () => {
+      if (Math.min(waterCount, sunCount) < 5) return;
+      playChime(880);
+      gardenScreen.style.display = 'none';
+      bouquetScreen.style.display = 'block';
+    });
+
+    backBtn.addEventListener('click', () => {
+      waterCount = 0;
+      sunCount = 0;
+      noteBox.classList.remove('show');
+      bouquetScreen.style.display = 'none';
+      gardenScreen.style.display = 'block';
+      updateGarden();
+    });
+
+    document.querySelectorAll('.swatch').forEach((swatch) => {
+      swatch.addEventListener('click', () => {
+        paperCone.style.borderTopColor = swatch.dataset.color;
+        playChime(660);
+      });
+    });
+
+    soundToggle.addEventListener('click', () => {
+      soundOn = !soundOn;
+      soundToggle.textContent = soundOn ? '🔔 Sound: ON' : '🔕 Sound: OFF';
+    });
+
+    for (let i = 0; i < 10; i++) {
+      const petal = document.createElement('div');
+      petal.className = 'petal';
+      petal.textContent = i % 2 === 0 ? '🌸' : '✨';
+      petal.style.left = `${Math.random() * 100}vw`;
+      petal.style.animationDuration = `${7 + Math.random() * 6}s`;
+      petal.style.animationDelay = `${Math.random() * 5}s`;
+      document.body.appendChild(petal);
+    }
+
+    updateGarden();
+  </script>
+</body>
+</html>
